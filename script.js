@@ -3,12 +3,10 @@
 
   /* ── DOM ── */
   const photoInput = document.getElementById('photoInput');
-  const nameInput = document.getElementById('employeeName');
   const uploadZone = document.getElementById('uploadZone');
   const uploadSub = document.getElementById('uploadSub');
   const canvas = document.getElementById('previewCanvas');
   const placeholder = document.getElementById('previewPlaceholder');
-  const successEl = document.getElementById('previewSuccess');
   const downloadBtn = document.getElementById('downloadBtn');
   const templateAsset = document.getElementById('templateAsset');
 
@@ -16,17 +14,14 @@
   /* ── Canvas size ── */
   const CW = 1080, CH = 1080;
 
-  const CIRCLE_CX = 535;
-  const CIRCLE_CY = 670;
-  const CIRCLE_R = 190;
+  /* Aligned to assets/tem.png (বাংলা নববর্ষ ১৪৩৩) — central photo ring */
+  const CIRCLE_CX = 540;
+  const CIRCLE_CY = 430;
+  const CIRCLE_R = 225;
 
-  const NAME_X = 535;
-  const NAME_Y = 910;
- 
   let tplCanvas = null;
   let photoBitmap = null;
   let photoOriginal = null;
-  let nameTimer = null;
 
   /* ── TEMPLATE ── */
   function tryLoadTemplate() {
@@ -107,7 +102,6 @@
           console.warn('renderCanvas error:', e);
         }
         downloadBtn.disabled = false;
-        showSuccess();
       };
       img.onerror = function () { alert('Cannot read image'); };
       img.src = e.target.result;
@@ -166,72 +160,17 @@
     ctx.save();
     ctx.beginPath();
     ctx.arc(CIRCLE_CX, CIRCLE_CY, CIRCLE_R, 0, Math.PI * 2);
-    ctx.strokeStyle = '#e30000';
-    ctx.lineWidth = 8;
+    ctx.strokeStyle = '#8B1422';
+    ctx.lineWidth = 5;
     ctx.stroke();
     ctx.restore();
-
-    // 4️⃣ Draw name
-    drawName(ctx, nameInput.value);
 
     canvas.hidden = false;
     placeholder.hidden = true;
     downloadBtn.disabled = !photoOriginal;
   }
 
-  function drawName(ctx, rawName) {
-    const name = (rawName || '').trim();
-    if (!name) return;
-    ctx.save();
-    const size = 22;
-    const lineGap = 4;
-    ctx.font = `600 ${size}px 'Kazi Typo Unicode', 'Cinzel', Georgia, serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'alphabetic';
-    ctx.shadowColor = 'rgba(0,0,0,0.25)';
-    ctx.shadowBlur = 4;
-    ctx.shadowOffsetY = 1;
-
-    var words = name.split(/\s+/);
-    var lines = [];
-    if (words.length <= 2) {
-      lines = [name];
-    } else {
-      var mid = Math.ceil(words.length / 2);
-      lines.push(words.slice(0, mid).join(' '));
-      lines.push(words.slice(mid).join(' '));
-    }
-
-    var totalH = lines.length * size + (lines.length - 1) * lineGap;
-    var startY = NAME_Y - totalH / 2 + size;
-
-    for (var i = 0; i < lines.length; i++) {
-      var ly = startY + i * (size + lineGap);
-      ctx.fillStyle = '#e30000';
-      ctx.fillText(lines[i], NAME_X, ly);
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = 'rgba(80, 0, 0, 0.4)';
-      ctx.strokeText(lines[i], NAME_X, ly);
-    }
-    ctx.restore();
-  }
-
   /* ── UI HELPERS ── */
-  function showSuccess() {
-    if (!successEl) return;
-    successEl.classList.remove('fade-out');
-    successEl.style.animation = 'none';
-    successEl.hidden = false;
-    void successEl.offsetWidth;
-    successEl.style.animation = '';
-    setTimeout(function () {
-      successEl.classList.add('fade-out');
-      setTimeout(function () {
-        successEl.hidden = true;
-        successEl.classList.remove('fade-out');
-      }, 100);
-    }, 100);
-  }
   function markUploadReady(name) {
     uploadZone.classList.add('ready');
     const mainEl = uploadZone.querySelector('.upload-main');
@@ -242,7 +181,6 @@
 
   /* ── EVENTS ── */
   photoInput.addEventListener('change', () => loadPhoto(photoInput.files[0]));
-  nameInput.addEventListener('input', () => { clearTimeout(nameTimer); nameTimer = setTimeout(renderCanvas, 200); });
 
   uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
   uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
@@ -258,7 +196,7 @@
           return;
         }
         const a = document.createElement('a');
-        a.download = 'eid-mubarak-chuti.png';
+        a.download = 'bangla-noboborsho-1433-chuti.png';
         a.href = URL.createObjectURL(blob);
         document.body.appendChild(a);
         a.click();
@@ -273,7 +211,7 @@
       try {
         const dataUrl = canvas.toDataURL('image/png');
         const a = document.createElement('a');
-        a.download = 'eid-mubarak-chuti.png';
+        a.download = 'bangla-noboborsho-1433-chuti.png';
         a.href = dataUrl;
         document.body.appendChild(a);
         a.click();
@@ -285,76 +223,4 @@
   });
 
   tryLoadTemplate();
-
-  /* ── Eid Salami Popup ── */
-  (function () {
-    const overlay = document.getElementById('salamiOverlay');
-    const closeBtn = document.getElementById('salamiClose');
-    const countEl = document.getElementById('timerCount');
-    if (!overlay) return;
-
-    let seconds = 5;
-    const interval = setInterval(function () {
-      seconds--;
-      if (countEl) countEl.textContent = seconds;
-      if (seconds <= 0) closePopup();
-    }, 1000);
-
-    function closePopup() {
-      clearInterval(interval);
-      overlay.classList.add('hide');
-      setTimeout(function () { overlay.style.display = 'none'; }, 350);
-    }
-
-    if (closeBtn) closeBtn.addEventListener('click', closePopup);
-    overlay.addEventListener('click', function (e) {
-      if (e.target === overlay) closePopup();
-    });
-  }());
-
-  /* ── bKash number click-to-copy ── */
-  (function () {
-    var toast = document.getElementById('copyToast');
-    var hideTimer;
-
-    document.querySelectorAll('[data-copy]').forEach(function (el) {
-      el.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var num = el.getAttribute('data-copy');
-        if (!num) return;
-
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(num).then(showToast).catch(fallbackCopy);
-        } else {
-          fallbackCopy();
-        }
-
-        function fallbackCopy() {
-          var ta = document.createElement('textarea');
-          ta.value = num;
-          ta.style.cssText = 'position:fixed;opacity:0';
-          document.body.appendChild(ta);
-          ta.select();
-          document.execCommand('copy');
-          document.body.removeChild(ta);
-          showToast();
-        }
-      });
-
-      el.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); }
-      });
-    });
-
-    function showToast() {
-      if (!toast) return;
-      clearTimeout(hideTimer);
-      toast.hidden = false;
-      toast.classList.add('show');
-      hideTimer = setTimeout(function () {
-        toast.classList.remove('show');
-        setTimeout(function () { toast.hidden = true; }, 300);
-      }, 1800);
-    }
-  }());
 })();
